@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ESP32 Tag - Indoor Positioning</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Professional monochrome palette */
+      --bg-primary: #ffffff;
+      --bg-secondary: #f8fafc;
+      --bg-card: #ffffff;
+      --border-color: #e2e8f0;
+      --border-light: #f1f5f9;
+      --text-primary: #1e293b;
+      --text-secondary: #64748b;
+      --text-muted: #94a3b8;
+      --accent-primary: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+      --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+      --border-radius: 12px;
+      --transition: all 0.2s ease-in-out;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem 1rem;
+    }
+
+    .header {
+      background: var(--bg-primary);
+      border-bottom: 1px solid var(--border-light);
+      padding: 1.5rem 0;
+      margin-bottom: 2rem;
+    }
+
+    .header-content {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.875rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .header-subtitle {
+      color: var(--text-secondary);
+      font-size: 1rem;
+      margin-top: 0.25rem;
+    }
+
+    .controls {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--danger);
+    }
+
+    .status-dot.connected {
+      background: var(--success);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.7; transform: scale(1.1); }
+    }
+
+    .btn {
+      padding: 0.75rem 1.5rem;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      font-weight: 500;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: var(--transition);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-primary {
+      background: var(--accent-primary);
+      color: white;
+      border-color: var(--accent-primary);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: white;
+      color: var(--text-secondary);
+      border-color: var(--border-color);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-secondary);
+      border-color: var(--text-secondary);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+      border-color: var(--danger);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #dc2626;
+      border-color: #dc2626;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .grid {
+      display: grid;
+      gap: 1.5rem;
+      grid-template-columns: 1fr 400px;
+    }
+
+    @media (max-width: 1024px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-md);
+      transition: var(--transition);
+    }
+
+    .card:hover {
+      box-shadow: var(--shadow-lg);
+      transform: translateY(-1px);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .map-container {
+      height: 450px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      background: #f8fafc;
+      position: relative;
+    }
+
+    #mapCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .map-info {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+      padding: 1rem;
+      background: var(--bg-secondary);
+      border-radius: 8px;
+    }
+
+    .info-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .info-label {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .info-value {
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-top: 0.25rem;
+    }
+
+    .location-display {
+      text-align: center;
+      padding: 2rem;
+      border: 2px solid var(--accent-primary);
+      border-radius: var(--border-radius);
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(59, 130, 246, 0.02) 100%);
+    }
+
+    .location-title {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.75rem;
+    }
+
+    .location-value {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+      margin: 0;
+      letter-spacing: -0.025em;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+
+    .metric {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem;
+      background: var(--bg-secondary);
+      border-radius: 8px;
+    }
+
+    .metric-label {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .metric-value {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .top-predictions {
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .prediction-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      margin-bottom: 0.5rem;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .prediction-item:hover {
+      background: var(--bg-secondary);
+      border-color: var(--accent-primary);
+    }
+
+    .prediction-item.selected {
+      background: rgba(59, 130, 246, 0.1);
+      border-color: var(--accent-primary);
+    }
+
+    .rank-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 0.875rem;
+      flex-shrink: 0;
+    }
+
+    .prediction-details {
+      flex: 1;
+    }
+
+    .prediction-name {
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 0.25rem;
+    }
+
+    .prediction-prob {
+      font-size: 0.875rem;
+      color: var(--accent-primary);
+      font-weight: 500;
+    }
+
+    .progress-bar {
+      width: 100px;
+      height: 6px;
+      background: var(--border-light);
+      border-radius: 3px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent-primary);
+      border-radius: 3px;
+      transition: width 0.3s ease;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    th {
+      text-align: left;
+      padding: 1rem 1rem 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 2px solid var(--border-light);
+    }
+
+    td {
+      padding: 1rem;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    tr:hover {
+      background: var(--bg-secondary);
+    }
+
+    .probability {
+      font-weight: 600;
+      color: var(--accent-primary);
+      text-align: right;
+    }
+
+    .no-data {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      border-top: 1px solid var(--border-light);
+      margin-top: 2rem;
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        padding: 1rem;
+      }
+      
+      .metrics {
+        grid-template-columns: 1fr;
+      }
+      
+      .location-value {
+        font-size: 2rem;
+      }
+      
+      h1 {
+        font-size: 1.5rem;
+      }
+      
+      .header-content {
+        flex-direction: column;
+        gap: 1rem;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-content">
+      <div>
+        <h1>ESP32 Tag</h1>
+        <div class="header-subtitle">Real-time Indoor Positioning System</div>
+      </div>
+      <div class="controls">
+        <div class="status-indicator">
+          <div id="statusDot" class="status-dot"></div>
+          <span id="statusText">Ready</span>
+        </div>
+        <button id="startBtn" class="btn btn-primary">Start</button>
+        <button id="stopBtn" class="btn btn-danger" disabled>Stop</button>
+        <button id="resetBtn" class="btn btn-secondary">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="grid">
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Campus Map - Floor 1</h2>
+          </div>
+          <div class="map-container">
+            <canvas id="mapCanvas"></canvas>
+          </div>
+          <div class="map-info">
+            <div class="info-item">
+              <div class="info-label">Building</div>
+              <span id="buildingId" class="info-value">TRI01</span>
+            </div>
+            <div class="info-item">
+              <div class="info-label">Floor</div>
+              <span id="floorId" class="info-value">1</span>
+            </div>
+            <div class="info-item">
+              <div class="info-label">Nodes</div>
+              <span id="nodeCount" class="info-value">24</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Probability Distribution</h2>
+          </div>
+          <table id="probTable">
+            <thead>
+              <tr>
+                <th>Location</th>
+                <th>Probability</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="location-display" id="predictedBox">
+            <div class="location-title">Current Location</div>
+            <div class="location-value" id="predictedLocation">—</div>
+          </div>
+          <div class="metrics">
+            <div class="metric">
+              <div class="metric-label">Confidence</div>
+              <div id="confidence" class="metric-value">—</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Last Update</div>
+              <div id="lastUpdated" class="metric-value">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Top Predictions</h2>
+          </div>
+          <div class="top-predictions" id="top3List" role="list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    Indoor Positioning System © 2025
+  </div>
+
+  <script>
+    // Config
+    const API_URL = 'https://ips-u8u0.onrender.com';
+    let ws = null;
+    let reconnectInterval = null;
+    let isTracking = false;
+    let mapData = null;
+    let currentLocation = null;
+    let animationFrameId = null;
+
+    // DOM elements
+    const predictedLocationEl = document.getElementById("predictedLocation");
+    const confidenceEl = document.getElementById("confidence");
+    const lastUpdatedEl = document.getElementById("lastUpdated");
+    const top3ListEl = document.getElementById("top3List");
+    const probTableBody = document.querySelector("#probTable tbody");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const mapCanvas = document.getElementById("mapCanvas");
+    const buildingIdEl = document.getElementById("buildingId");
+    const floorIdEl = document.getElementById("floorId");
+    const nodeCountEl = document.getElementById("nodeCount");
+
+    // Load map data
+    function loadMapData() {
+      mapData = {
+        "buildingId": "Mini Campus",
+        "floorId": "1",
+        "width": 1.0,
+        "height": 1.0,
+        "backgroundImage": null,
+        "nodes": [
+          { "id": "MINI_CAMPUS_F1_CORNER_A", "label": "Corner A", "x": 0.10, "y": 0.90 },
+          { "id": "MINI_CAMPUS_F1_CORNER_B", "label": "Corner B", "x": 0.90, "y": 0.90 },
+          { "id": "MINI_CAMPUS_F1_CORNER_C", "label": "Mini Reception", "x": 0.50, "y": 0.10 },
+          { "id": "MINI_CAMPUS_F1_OAT", "label": "Open Air Theatre", "x": 0.50, "y": 0.50 },
+          { "id": "MINI_CAMPUS_F1_ROOM_103", "label": "103", "x": 0.180000, "y": 0.740000 },
+          { "id": "MINI_CAMPUS_F1_ROOM_104", "label": "104", "x": 0.260000, "y": 0.580000 },
+          { "id": "MINI_CAMPUS_F1_ROOM_105", "label": "105", "x": 0.340000, "y": 0.420000 },
+          { "id": "MINI_CAMPUS_F1_ROOM_106", "label": "106", "x": 0.420000, "y": 0.260000 },
+          { "id": "MINI_CAMPUS_F1_ROOM_122", "label": "122", "x": 0.820000, "y": 0.740000 },
+          { "id": "MINI_CAMPUS_F1_ROOM_123", "label": "123", "x": 0.740000, "y": 0.580000 },
+          { "id": "MINI_CAMPUS_F1_ROOM_124", "label": "124", "x": 0.660000, "y": 0.420000 },
+          { "id": "MINI_CAMPUS_F1_ROOM_125", "label": "125", "x": 0.580000, "y": 0.260000 },
+          { "id": "MINI_CAMPUS_F1_ROOM_109", "label": "109", "x": 0.166667, "y": 0.88 },
+          { "id": "MINI_CAMPUS_F1_ROOM_110", "label": "110", "x": 0.233333, "y": 0.88 },
+          { "id": "MINI_CAMPUS_F1_ROOM_111", "label": "111", "x": 0.300000, "y": 0.88 },
+          { "id": "MINI_CAMPUS_F1_ROOM_112", "label": "112", "x": 0.366667, "y": 0.88 },
+          { "id": "MINI_CAMPUS_F1_ROOM_113", "label": "113", "x": 0.433333, "y": 0.88 },
+          { "id": "MINI_CAMPUS_F1_ROOM_114", "label": "114", "x": 0.500000, "y": 0.88 },
+          { "id": "MINI_CAMPUS_F1_ROOM_115", "label": "115", "x": 0.566667, "y": 0.88 },
+          { "id": "MINI_CAMPUS_F1_ROOM_116", "label": "116", "x": 0.633333, "y": 0.88 },
+          { "id": "MINI_CAMPUS_F1_ROOM_117", "label": "117", "x": 0.700000, "y": 0.88 },
+          { "id": "MINI_CAMPUS_F1_ROOM_118", "label": "118", "x": 0.766667, "y": 0.88 },
+          { "id": "MINI_CAMPUS_F1_ROOM_119", "label": "119", "x": 0.833333, "y": 0.88 }
+        ],
+        "edges": [
+          { "from": "MINI_CAMPUS_F1_CORNER_A", "to": "MINI_CAMPUS_F1_CORNER_B" },
+          { "from": "MINI_CAMPUS_F1_CORNER_B", "to": "MINI_CAMPUS_F1_CORNER_C" },
+          { "from": "MINI_CAMPUS_F1_CORNER_C", "to": "MINI_CAMPUS_F1_CORNER_A" },
+          { "from": "MINI_CAMPUS_F1_CORNER_A", "to": "MINI_CAMPUS_F1_ROOM_103" },
+          { "from": "MINI_CAMPUS_F1_ROOM_103", "to": "MINI_CAMPUS_F1_ROOM_104" },
+          { "from": "MINI_CAMPUS_F1_ROOM_104", "to": "MINI_CAMPUS_F1_ROOM_105" },
+          { "from": "MINI_CAMPUS_F1_ROOM_105", "to": "MINI_CAMPUS_F1_ROOM_106" },
+          { "from": "MINI_CAMPUS_F1_ROOM_106", "to": "MINI_CAMPUS_F1_CORNER_C" },
+          { "from": "MINI_CAMPUS_F1_CORNER_B", "to": "MINI_CAMPUS_F1_ROOM_122" },
+          { "from": "MINI_CAMPUS_F1_ROOM_122", "to": "MINI_CAMPUS_F1_ROOM_123" },
+          { "from": "MINI_CAMPUS_F1_ROOM_123", "to": "MINI_CAMPUS_F1_ROOM_124" },
+          { "from": "MINI_CAMPUS_F1_ROOM_124", "to": "MINI_CAMPUS_F1_ROOM_125" },
+          { "from": "MINI_CAMPUS_F1_ROOM_125", "to": "MINI_CAMPUS_F1_CORNER_C" },
+          { "from": "MINI_CAMPUS_F1_CORNER_A", "to": "MINI_CAMPUS_F1_ROOM_109" },
+          { "from": "MINI_CAMPUS_F1_ROOM_109", "to": "MINI_CAMPUS_F1_ROOM_110" },
+          { "from": "MINI_CAMPUS_F1_ROOM_110", "to": "MINI_CAMPUS_F1_ROOM_111" },
+          { "from": "MINI_CAMPUS_F1_ROOM_111", "to": "MINI_CAMPUS_F1_ROOM_112" },
+          { "from": "MINI_CAMPUS_F1_ROOM_112", "to": "MINI_CAMPUS_F1_ROOM_113" },
+          { "from": "MINI_CAMPUS_F1_ROOM_113", "to": "MINI_CAMPUS_F1_ROOM_114" },
+          { "from": "MINI_CAMPUS_F1_ROOM_114", "to": "MINI_CAMPUS_F1_ROOM_115" },
+          { "from": "MINI_CAMPUS_F1_ROOM_115", "to": "MINI_CAMPUS_F1_ROOM_116" },
+          { "from": "MINI_CAMPUS_F1_ROOM_116", "to": "MINI_CAMPUS_F1_ROOM_117" },
+          { "from": "MINI_CAMPUS_F1_ROOM_117", "to": "MINI_CAMPUS_F1_ROOM_118" },
+          { "from": "MINI_CAMPUS_F1_ROOM_118", "to": "MINI_CAMPUS_F1_ROOM_119" },
+          { "from": "MINI_CAMPUS_F1_ROOM_119", "to": "MINI_CAMPUS_F1_CORNER_B" }
+        ]
+      };
+      
+      buildingIdEl.textContent = mapData.buildingId;
+      floorIdEl.textContent = `Floor ${mapData.floorId}`;
+      nodeCountEl.textContent = mapData.nodes.length;
+      drawMap();
+    }
+
+    // Draw map on canvas
+    function drawMap() {
+      if (!mapData || !mapCanvas) return;
+      
+      const ctx = mapCanvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = mapCanvas.getBoundingClientRect();
+      
+      // Set canvas size accounting for device pixel ratio
+      mapCanvas.width = rect.width * dpr;
+      mapCanvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
+      
+      const width = rect.width;
+      const height = rect.height;
+      const padding = 40;
+      const drawWidth = width - padding * 2;
+      const drawHeight = height - padding * 2;
+      
+      // Clear canvas
+      ctx.clearRect(0, 0, width, height);
+      
+      // Helper to convert normalized coords to canvas coords
+      const toCanvasX = (x) => padding + x * drawWidth;
+      const toCanvasY = (y) => padding + (1 - y) * drawHeight; // Flip Y axis
+      
+      // Draw edges first
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
+      ctx.lineWidth = 2;
+      mapData.edges.forEach(edge => {
+        const fromNode = mapData.nodes.find(n => n.id === edge.from);
+        const toNode = mapData.nodes.find(n => n.id === edge.to);
+        if (fromNode && toNode) {
+          ctx.beginPath();
+          ctx.moveTo(toCanvasX(fromNode.x), toCanvasY(fromNode.y));
+          ctx.lineTo(toCanvasX(toNode.x), toCanvasY(toNode.y));
+          ctx.stroke();
+        }
+      });
+      
+      // Draw nodes
+      mapData.nodes.forEach(node => {
+        const x = toCanvasX(node.x);
+        const y = toCanvasY(node.y);
+        const isCorner = node.id.includes('CORNER');
+        const isOAT = node.id.includes('OAT');
+        // Check if this node matches the current location
+        const isCurrent = currentLocation && (
+          node.label.toLowerCase() === currentLocation.toLowerCase() ||
+          node.label.toLowerCase().includes(currentLocation.toLowerCase()) ||
+          currentLocation.toLowerCase().includes(node.label.toLowerCase()) ||
+          node.id.toLowerCase().includes(currentLocation.toLowerCase()) ||
+          // Handle "Room 103" matching "103"
+          (currentLocation.match(/\d+/) && node.label.includes(currentLocation.match(/\d+/)[0]))
+        );
+        
+        // Draw node circle
+        ctx.beginPath();
+        ctx.arc(x, y, isCurrent ? 18 : 8, 0, Math.PI * 2);
+        
+        if (isCurrent) {
+          // Big green glowing dot for current location with pulsing effect
+          const pulsePhase = (Date.now() % 1500) / 1500; // 0 to 1 over 1.5 seconds
+          const opacity = 0.6 + 0.4 * Math.sin(pulsePhase * Math.PI * 2);
+          const glowIntensity = 20 + 15 * Math.sin(pulsePhase * Math.PI * 2);
+          
+          ctx.fillStyle = `rgba(16, 185, 129, ${opacity})`;
+          ctx.shadowBlur = glowIntensity;
+          ctx.shadowColor = '#10b981';
+        } else if (isCorner) {
+          ctx.fillStyle = '#f59e0b';
+        } else if (isOAT) {
+          ctx.fillStyle = '#8b5cf6';
+        } else {
+          ctx.fillStyle = '#3b82f6';
+        }
+        
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        
+        // Draw node border
+        ctx.strokeStyle = isCurrent ? '#ffffff' : 'rgba(255, 255, 255, 0.3)';
+        ctx.lineWidth = isCurrent ? 3 : 2;
+        ctx.stroke();
+        
+        // Draw label
+        ctx.fillStyle = '#1e293b';
+        ctx.font = isCurrent ? 'bold 13px Inter' : '10px Inter';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(node.label, x, y - (isCurrent ? 22 : 12));
+      });
+    }
+
+    // Animation loop for blinking effect
+    function animateMap() {
+      if (currentLocation && mapData) {
+        drawMap();
+        animationFrameId = requestAnimationFrame(animateMap);
+      }
+    }
+
+    // Helper functions
+    function formatPct(v) {
+      return (v * 100).toFixed(2) + "%";
+    }
+
+    function setStatus(ok, text) {
+      statusDot.className = "status-dot" + (ok ? " connected" : "");
+      statusText.textContent = text;
+    }
+
+    function render(data) {
+      // Update current location for map
+      currentLocation = data.location;
+      console.log('Current location set to:', currentLocation);
+      
+      // Start animation if not already running
+      if (currentLocation && !animationFrameId) {
+        animateMap();
+      } else if (!currentLocation && animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+        drawMap();
+      } else {
+        drawMap();
+      }
+      
+      // Predicted location
+      predictedLocationEl.textContent = data.location || "—";
+      
+      // Confidence
+      const conf = (data.probs && data.probs[data.location] !== undefined) 
+        ? data.probs[data.location] 
+        : (data.top3 && data.top3[0] ? data.top3[0][1] : 0);
+      confidenceEl.textContent = formatPct(conf);
+      
+      // Last updated
+      lastUpdatedEl.textContent = new Date().toLocaleString();
+
+      // Top 3 list
+      top3ListEl.innerHTML = "";
+      (data.top3 || []).forEach(([name, prob], idx) => {
+        const div = document.createElement("div");
+        div.className = "prediction-item";
+        div.tabIndex = 0;
+        div.setAttribute("role", "button");
+        div.dataset.name = name;
+        div.dataset.prob = prob;
+
+        const rank = document.createElement("div");
+        rank.className = "rank-badge";
+        rank.textContent = (idx + 1).toString();
+
+        const details = document.createElement("div");
+        details.className = "prediction-details";
+        const nameEl = document.createElement("div");
+        nameEl.className = "prediction-name";
+        nameEl.textContent = name;
+        const probEl = document.createElement("div");
+        probEl.className = "prediction-prob";
+        probEl.textContent = formatPct(prob);
+        details.appendChild(nameEl);
+        details.appendChild(probEl);
+
+        const bar = document.createElement("div");
+        bar.className = "progress-bar";
+        const fill = document.createElement("div");
+        fill.className = "progress-fill";
+        fill.style.width = Math.max(5, Math.round(prob * 100)) + "%";
+        bar.appendChild(fill);
+
+        div.appendChild(rank);
+        div.appendChild(details);
+        div.appendChild(bar);
+
+        // Click handler
+        div.addEventListener("click", () => {
+          document.querySelectorAll(".prediction-item").forEach(e => e.classList.remove("selected"));
+          div.classList.add("selected");
+          predictedLocationEl.textContent = name;
+          confidenceEl.textContent = formatPct(prob);
+        });
+
+        div.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") {
+            div.click();
+            ev.preventDefault();
+          }
+        });
+
+        top3ListEl.appendChild(div);
+      });
+
+      // Probability table
+      const probs = data.probs || {};
+      console.log('Probability data:', probs);
+      const rows = Object.keys(probs)
+        .map(k => ({ k, v: probs[k] }))
+        .sort((a, b) => b.v - a.v);
+      
+      probTableBody.innerHTML = "";
+      
+      if (rows.length === 0) {
+        // Show a message when no data is available
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 2;
+        td.className = "no-data";
+        td.textContent = "No probability data available. Click 'Start' to begin tracking.";
+        tr.appendChild(td);
+        probTableBody.appendChild(tr);
+      } else {
+        rows.forEach(r => {
+          const tr = document.createElement("tr");
+          const td1 = document.createElement("td");
+          td1.textContent = r.k;
+          const td2 = document.createElement("td");
+          td2.className = "probability";
+          td2.textContent = formatPct(r.v);
+          tr.appendChild(td1);
+          tr.appendChild(td2);
+          probTableBody.appendChild(tr);
+        });
+      }
+    }
+
+    function connectWebSocket() {
+      if (!isTracking) return;
+      
+      const wsUrl = API_URL.replace('https://', 'wss://').replace('http://', 'ws://');
+      console.log('Connecting to WebSocket:', `${wsUrl}/ws`);
+      
+      ws = new WebSocket(`${wsUrl}/ws`);
+      
+      ws.onopen = () => {
+        console.log('WebSocket connected');
+        setStatus(true, 'Live WebSocket Connected');
+        if (reconnectInterval) {
+          clearInterval(reconnectInterval);
+          reconnectInterval = null;
+        }
+        
+        // Send heartbeat every 30 seconds
+        const heartbeat = setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send('ping');
+          } else {
+            clearInterval(heartbeat);
+          }
+        }, 30000);
+      };
+      
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        console.log('Received prediction:', data);
+        render(data);
+      };
+      
+      ws.onerror = (error) => {
+        console.error('WebSocket error:', error);
+        setStatus(false, 'WebSocket error');
+      };
+      
+      ws.onclose = () => {
+        console.log('WebSocket disconnected');
+        
+        if (isTracking) {
+          setStatus(false, 'Disconnected - Reconnecting...');
+          // Auto-reconnect after 3 seconds
+          if (!reconnectInterval) {
+            reconnectInterval = setInterval(() => {
+              console.log('Attempting to reconnect...');
+              connectWebSocket();
+            }, 3000);
+          }
+        } else {
+          setStatus(false, 'Stopped');
+        }
+      };
+    }
+
+    function disconnectWebSocket() {
+      if (reconnectInterval) {
+        clearInterval(reconnectInterval);
+        reconnectInterval = null;
+      }
+      if (ws) {
+        ws.close();
+        ws = null;
+      }
+    }
+
+    function startTracking() {
+      if (isTracking) return;
+      
+      isTracking = true;
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      setStatus(false, "Connecting to Live API...");
+      connectWebSocket();
+    }
+
+    function stopTracking() {
+      if (!isTracking) return;
+      
+      isTracking = false;
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      disconnectWebSocket();
+      setStatus(false, 'Stopped');
+      
+      // Stop animation
+      if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+      }
+      currentLocation = null;
+      drawMap();
+    }
+
+    function resetData() {
+      // Reset display
+      predictedLocationEl.textContent = "—";
+      confidenceEl.textContent = "—";
+      lastUpdatedEl.textContent = "—";
+      top3ListEl.innerHTML = "";
+      probTableBody.innerHTML = "";
+      
+      // If tracking, reconnect
+      if (isTracking) {
+        disconnectWebSocket();
+        setTimeout(() => {
+          connectWebSocket();
+        }, 500);
+      }
+    }
+
+    // Button event listeners
+    startBtn.addEventListener('click', startTracking);
+    stopBtn.addEventListener('click', stopTracking);
+    resetBtn.addEventListener('click', resetData);
+
+    // Page visibility handling - reconnect WebSocket if page becomes visible
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && isTracking && ws && ws.readyState !== WebSocket.OPEN) {
+        connectWebSocket();
+      }
+    });
+
+    // Initialize
+    document.addEventListener("DOMContentLoaded", () => {
+      setStatus(false, "Ready to start");
+      predictedLocationEl.textContent = "—";
+      confidenceEl.textContent = "—";
+      lastUpdatedEl.textContent = "—";
+      
+      // Show initial message in probability table
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 2;
+      td.className = "no-data";
+      td.textContent = "No probability data available. Click 'Start' to begin tracking.";
+      tr.appendChild(td);
+      probTableBody.appendChild(tr);
+      
+      loadMapData();
+    });
+
+    // Redraw map on window resize
+    window.addEventListener('resize', () => {
+      if (mapData) {
+        // Cancel animation temporarily
+        if (animationFrameId) {
+          cancelAnimationFrame(animationFrameId);
+          animationFrameId = null;
+        }
+        drawMap();
+        // Restart animation if there's a current location
+        if (currentLocation) {
+          animateMap();
+        }
+      }
+    });
+  </script>
+</body>
+</html>

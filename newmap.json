@@ -1,0 +1,66 @@
+{
+  "buildingId": "TRI01",
+  "floorId": "1",
+  "width": 1.0,
+  "height": 1.0,
+  "backgroundImage": null,
+  "nodes": [
+    { "id": "TRI01F1_CORNER_A", "label": "Corner A", "x": 0.10, "y": 0.90 },
+    { "id": "TRI01F1_CORNER_B", "label": "Corner B", "x": 0.90, "y": 0.90 },
+    { "id": "TRI01F1_CORNER_C", "label": "Main Gate", "x": 0.50, "y": 0.10 },
+
+    { "id": "TRI01F1_OAT", "label": "Open Air Theatre", "x": 0.50, "y": 0.50 },
+
+    { "id": "TRI01F1_ROOM_103", "label": "Room 103", "x": 0.180000, "y": 0.740000 },
+    { "id": "TRI01F1_ROOM_104", "label": "Room 104", "x": 0.260000, "y": 0.580000 },
+    { "id": "TRI01F1_ROOM_105", "label": "Room 105", "x": 0.340000, "y": 0.420000 },
+    { "id": "TRI01F1_ROOM_106", "label": "Room 106", "x": 0.420000, "y": 0.260000 },
+
+    { "id": "TRI01F1_ROOM_122", "label": "Room 122", "x": 0.820000, "y": 0.740000 },
+    { "id": "TRI01F1_ROOM_123", "label": "Room 123", "x": 0.740000, "y": 0.580000 },
+    { "id": "TRI01F1_ROOM_124", "label": "Room 124", "x": 0.660000, "y": 0.420000 },
+    { "id": "TRI01F1_ROOM_125", "label": "Room 125", "x": 0.580000, "y": 0.260000 },
+
+    { "id": "TRI01F1_ROOM_109", "label": "Room 109", "x": 0.166667, "y": 0.88 },
+    { "id": "TRI01F1_ROOM_110", "label": "Room 110", "x": 0.233333, "y": 0.88 },
+    { "id": "TRI01F1_ROOM_111", "label": "Room 111", "x": 0.300000, "y": 0.88 },
+    { "id": "TRI01F1_ROOM_112", "label": "Room 112", "x": 0.366667, "y": 0.88 },
+    { "id": "TRI01F1_ROOM_113", "label": "Room 113", "x": 0.433333, "y": 0.88 },
+    { "id": "TRI01F1_ROOM_114", "label": "Room 114", "x": 0.500000, "y": 0.88 },
+    { "id": "TRI01F1_ROOM_115", "label": "Room 115", "x": 0.566667, "y": 0.88 },
+    { "id": "TRI01F1_ROOM_116", "label": "Room 116", "x": 0.633333, "y": 0.88 },
+    { "id": "TRI01F1_ROOM_117", "label": "Room 117", "x": 0.700000, "y": 0.88 },
+    { "id": "TRI01F1_ROOM_118", "label": "Room 118", "x": 0.766667, "y": 0.88 },
+    { "id": "TRI01F1_ROOM_119", "label": "Room 119", "x": 0.833333, "y": 0.88 }
+  ],
+  "edges": [
+    { "from": "TRI01F1_CORNER_A", "to": "TRI01F1_CORNER_B" },
+    { "from": "TRI01F1_CORNER_B", "to": "TRI01F1_CORNER_C" },
+    { "from": "TRI01F1_CORNER_C", "to": "TRI01F1_CORNER_A" },
+
+    { "from": "TRI01F1_CORNER_A", "to": "TRI01F1_ROOM_103" },
+    { "from": "TRI01F1_ROOM_103", "to": "TRI01F1_ROOM_104" },
+    { "from": "TRI01F1_ROOM_104", "to": "TRI01F1_ROOM_105" },
+    { "from": "TRI01F1_ROOM_105", "to": "TRI01F1_ROOM_106" },
+    { "from": "TRI01F1_ROOM_106", "to": "TRI01F1_CORNER_C" },
+
+    { "from": "TRI01F1_CORNER_B", "to": "TRI01F1_ROOM_122" },
+    { "from": "TRI01F1_ROOM_122", "to": "TRI01F1_ROOM_123" },
+    { "from": "TRI01F1_ROOM_123", "to": "TRI01F1_ROOM_124" },
+    { "from": "TRI01F1_ROOM_124", "to": "TRI01F1_ROOM_125" },
+    { "from": "TRI01F1_ROOM_125", "to": "TRI01F1_CORNER_C" },
+
+    { "from": "TRI01F1_CORNER_A", "to": "TRI01F1_ROOM_109" },
+    { "from": "TRI01F1_ROOM_109", "to": "TRI01F1_ROOM_110" },
+    { "from": "TRI01F1_ROOM_110", "to": "TRI01F1_ROOM_111" },
+    { "from": "TRI01F1_ROOM_111", "to": "TRI01F1_ROOM_112" },
+    { "from": "TRI01F1_ROOM_112", "to": "TRI01F1_ROOM_113" },
+    { "from": "TRI01F1_ROOM_113", "to": "TRI01F1_ROOM_114" },
+    { "from": "TRI01F1_ROOM_114", "to": "TRI01F1_ROOM_115" },
+    { "from": "TRI01F1_ROOM_115", "to": "TRI01F1_ROOM_116" },
+    { "from": "TRI01F1_ROOM_116", "to": "TRI01F1_ROOM_117" },
+    { "from": "TRI01F1_ROOM_117", "to": "TRI01F1_ROOM_118" },
+    { "from": "TRI01F1_ROOM_118", "to": "TRI01F1_ROOM_119" },
+    { "from": "TRI01F1_ROOM_119", "to": "TRI01F1_CORNER_B" }
+  ]
+}
